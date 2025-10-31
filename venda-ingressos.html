@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Venda de Ingressos</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="assets/css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <!-- menu é injetado pelo common.js -->
+
+  <div class="container">
+    <h1>Venda de Ingressos</h1>
+
+    <div class="panel">
+      <form id="formVenda" novalidate>
+        <div class="row">
+          <div class="field" style="grid-column:1/-1">
+            <label for="sessao">Sessão *</label>
+            <select id="sessao" required></select>
+            <div id="sessaoInfo" class="helper"></div>
+          </div>
+
+          <div class="field">
+            <label for="nome">Nome do Cliente *</label>
+            <input id="nome" required>
+          </div>
+
+          <div class="field">
+            <label for="cpf">CPF (11 dígitos) *</label>
+            <input id="cpf" pattern="\d{11}" title="11 dígitos" required placeholder="Somente números">
+          </div>
+
+          <div class="field">
+            <label for="assento">Assento *</label>
+            <input id="assento" placeholder="Ex.: A10" required>
+          </div>
+
+          <div class="field">
+            <label for="pagamento">Pagamento *</label>
+            <select id="pagamento" required>
+              <option value="">Selecione</option>
+              <option>Cartão</option>
+              <option>Pix</option>
+              <option>Dinheiro</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="ok">Confirmar Venda</button>
+          <button type="reset" class="secondary">Limpar</button>
+        </div>
+      </form>
+      <div id="msg" class="notice"></div>
+    </div>
+
+    <h2>Últimas Vendas</h2>
+    <div class="panel">
+      <table class="table" id="tblVendas">
+        <thead>
+          <tr>
+            <th>Filme</th>
+            <th>Sala</th>
+            <th>Data</th>
+            <th>Cliente</th>
+            <th>Assento</th>
+            <th>Pagamento</th>
+            <th>Preço</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="assets/js/common.js"></script>
+  <script>
+    const KF="filmes", KS="salas", KSE="sessoes", KI="ingressos";
+    const selSessao = document.getElementById("sessao");
+    const sessaoInfo = document.getElementById("sessaoInfo");
+    const tbl = document.querySelector("#tblVendas tbody");
+    const form = document.getElementById("formVenda");
+    const msg = document.getElementById("msg");
+
+    function labelSessao(se){
+      const f = Storage.byId(KF, se.filmeId), s = Storage.byId(KS, se.salaId);
+      return `${f?f.titulo:"?"} — ${s?s.nome:"?"} — ${fmtDateTimeLocal(se.dataHora)} — ${fmtMoney(se.preco)} (${se.idioma}, ${se.formato})`;
+    }
+
+    function populate(preselect){
+      fillSelect(selSessao, Storage.get(KSE), se=>se.id, se=>labelSessao(se), "-- selecione a sessão --");
+      if(preselect){ selSessao.value = preselect; updateSessaoInfo(); }
+    }
+
+    function updateSessaoInfo(){
+      const se = Storage.byId(KSE, selSessao.value);
+      sessaoInfo.textContent = se ? labelSessao(se) : "";
+    }
+
+    function renderVendas(){
+      const ingressos = Storage.get(KI).slice().reverse().slice(0,15);
+      const sessoes = Storage.get(KSE), filmes = Storage.get(KF), salas = Storage.get(KS);
+      tbl.innerHTML = ingressos.map(g=>{
+        const se = sessoes.find(x=>x.id===g.sessaoId);
+        const f = se ? filmes.find(x=>x.id===se.filmeId) : null;
+        const s = se ? salas.find(x=>x.id===se.salaId) : null;
+        return `<tr>
+          <td>${f?f.titulo:"?"}</td>
+          <td>${s?s.nome:"?"}</td>
+          <td>${se?fmtDateTimeLocal(se.dataHora):"?"}</td>
+          <td>${g.clienteNome}</td>
+          <td>${g.assento}</td>
+          <td>${g.pagamento}</td>
+          <td>${se?fmtMoney(se.preco):"-"}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="7">Nenhuma venda registrada.</td></tr>`;
+    }
+
+    form.addEventListener("submit", e=>{
+      e.preventDefault();
+      const sessaoId = selSessao.value;
+      if(!sessaoId){ msg.textContent="Selecione a sessão."; return; }
+      const venda = {
+        id: genId("i_"),
+        sessaoId,
+        clienteNome: document.getElementById("nome").value.trim(),
+        cpf: document.getElementById("cpf").value.replace(/\D/g,""),
+        assento: document.getElementById("assento").value.trim().toUpperCase(),
+        pagamento: document.getElementById("pagamento").value,
+        timestamp: new Date().toISOString()
+      };
+      if(!venda.clienteNome || !/^\d{11}$/.test(venda.cpf) || !venda.assento || !venda.pagamento){
+        msg.textContent="Verifique: Nome, CPF (11 dígitos), Assento e Pagamento.";
+        return;
+      }
+      const ocupado = Storage.get(KI).some(x=>x.sessaoId===sessaoId && x.assento===venda.assento);
+      if(ocupado){ msg.textContent="Assento já vendido para esta sessão."; return; }
+
+      Storage.push(KI, venda);
+      msg.textContent="Venda confirmada com sucesso.";
+      form.reset();
+      renderVendas();
+    });
+
+    selSessao.addEventListener("change", updateSessaoInfo);
+
+    document.addEventListener("DOMContentLoaded", ()=>{
+      populate(getParam("sessaoId"));
+      renderVendas();
+    });
+  </script>
+</body>
+</html>

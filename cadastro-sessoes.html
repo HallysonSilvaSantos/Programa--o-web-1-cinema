@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Cadastro de Sessões</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="assets/css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <!-- menu é injetado pelo common.js -->
+
+  <div class="container">
+    <h1>Cadastro de Sessões</h1>
+
+    <div class="panel">
+      <form id="formSessao" novalidate>
+        <div class="row">
+          <div class="field">
+            <label for="filme">Filme *</label>
+            <select id="filme" required></select>
+          </div>
+
+          <div class="field">
+            <label for="sala">Sala *</label>
+            <select id="sala" required></select>
+          </div>
+
+          <div class="field">
+            <label for="datahora">Data e Hora *</label>
+            <input id="datahora" type="datetime-local" required>
+          </div>
+
+          <div class="field">
+            <label for="preco">Preço (R$) *</label>
+            <input id="preco" type="number" step="0.01" required>
+          </div>
+
+          <div class="field">
+            <label for="idioma">Idioma *</label>
+            <select id="idioma" required>
+              <option value="">Selecione</option>
+              <option>Dublado</option>
+              <option>Legendado</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="formato">Formato *</label>
+            <select id="formato" required>
+              <option value="">Selecione</option>
+              <option>2D</option>
+              <option>3D</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="ok">Salvar Sessão</button>
+          <button type="reset" class="secondary">Limpar</button>
+        </div>
+      </form>
+      <div id="msg" class="notice"></div>
+    </div>
+
+    <h2>Sessões cadastradas</h2>
+    <div class="panel">
+      <table class="table" id="tblSessoes">
+        <thead>
+          <tr>
+            <th>Filme</th>
+            <th>Sala</th>
+            <th>Data e Hora</th>
+            <th>Preço</th>
+            <th>Idioma</th>
+            <th>Formato</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="assets/js/common.js"></script>
+  <script>
+    const KF="filmes", KS="salas", KSE="sessoes";
+    const form = document.getElementById("formSessao");
+    const selFilme = document.getElementById("filme");
+    const selSala  = document.getElementById("sala");
+    const msg = document.getElementById("msg");
+    const tbl = document.querySelector("#tblSessoes tbody");
+
+    function fill(){
+      fillSelect(selFilme, Storage.get(KF), f=>f.id, f=>f.titulo, "-- selecione o filme --");
+      fillSelect(selSala , Storage.get(KS), s=>s.id, s=>`${s.nome} (${s.tipo})`, "-- selecione a sala --");
+    }
+
+    function render(){
+      const sessoes = Storage.get(KSE), filmes = Storage.get(KF), salas=Storage.get(KS);
+      tbl.innerHTML = sessoes.map(se=>{
+        const f = filmes.find(x=>x.id===se.filmeId);
+        const s = salas.find(x=>x.id===se.salaId);
+        return `<tr>
+          <td>${f?f.titulo:"?"}</td>
+          <td>${s?s.nome:"?"}</td>
+          <td>${fmtDateTimeLocal(se.dataHora)}</td>
+          <td>${fmtMoney(se.preco)}</td>
+          <td>${se.idioma}</td>
+          <td>${se.formato}</td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="6">Nenhuma sessão cadastrada.</td></tr>`;
+    }
+
+    form.addEventListener("submit", e=>{
+      e.preventDefault();
+      const se = {
+        id: genId("se_"),
+        filmeId: selFilme.value,
+        salaId: selSala.value,
+        dataHora: document.getElementById("datahora").value,
+        preco: Number(document.getElementById("preco").value),
+        idioma: document.getElementById("idioma").value,
+        formato: document.getElementById("formato").value
+      };
+      if(!se.filmeId || !se.salaId || !se.dataHora || !se.preco || !se.idioma || !se.formato){
+        msg.textContent="Preencha todos os campos.";
+        return;
+      }
+      Storage.push(KSE, se);
+      msg.textContent="Sessão salva com sucesso.";
+      form.reset();
+      render();
+    });
+
+    document.addEventListener("DOMContentLoaded", ()=>{ fill(); render(); });
+  </script>
+</body>
+</html>

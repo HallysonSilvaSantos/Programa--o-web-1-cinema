@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Cadastro de Filmes</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="assets/css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <!-- O menu será criado automaticamente pelo common.js -->
+
+  <div class="container">
+    <h1>Cadastro de Filmes</h1>
+
+    <div class="panel">
+      <form id="formFilme" novalidate>
+        <div class="row">
+          <div class="field">
+            <label for="titulo">Título *</label>
+            <input id="titulo" required>
+          </div>
+
+          <div class="field">
+            <label for="genero">Gênero</label>
+            <input id="genero">
+          </div>
+
+          <div class="field">
+            <label for="classificacao">Classificação *</label>
+            <select id="classificacao" required>
+              <option value="">Selecione</option>
+              <option value="Livre">Livre</option>
+              <option value="10">10</option>
+              <option value="12">12</option>
+              <option value="14">14</option>
+              <option value="16">16</option>
+              <option value="18">18</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="duracao">Duração (min) *</label>
+            <input id="duracao" type="number" required>
+          </div>
+
+          <div class="field">
+            <label for="estreia">Data de Estreia</label>
+            <input id="estreia" type="date">
+          </div>
+
+          <div class="field" style="grid-column:1/-1">
+            <label for="descricao">Descrição</label>
+            <textarea id="descricao"></textarea>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="ok">Salvar Filme</button>
+          <button type="reset" class="secondary">Limpar</button>
+        </div>
+      </form>
+      <div id="msg" class="notice"></div>
+    </div>
+
+    <h2>Filmes cadastrados</h2>
+    <div class="panel">
+      <table class="table" id="tblFilmes">
+        <thead>
+          <tr>
+            <th>Título</th>
+            <th>Gênero</th>
+            <th>Classificação</th>
+            <th>Duração</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="assets/js/common.js"></script>
+  <script>
+    const KEY = "filmes";
+    const form = document.getElementById("formFilme");
+    const tblBody = document.querySelector("#tblFilmes tbody");
+    const msg = document.getElementById("msg");
+
+    function renderTabela() {
+      const filmes = Storage.get(KEY);
+      tblBody.innerHTML = filmes.map(f => `
+        <tr>
+          <td>${f.titulo}</td>
+          <td>${f.genero || "-"}</td>
+          <td>${f.classificacao}</td>
+          <td>${f.duracaoMin} min</td>
+        </tr>`).join("") || `<tr><td colspan="4">Nenhum filme cadastrado.</td></tr>`;
+    }
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const titulo = document.getElementById("titulo").value.trim();
+      const genero = document.getElementById("genero").value.trim();
+      const descricao = document.getElementById("descricao").value.trim();
+      const classificacao = document.getElementById("classificacao").value;
+      const duracao = Number(document.getElementById("duracao").value);
+      const estreia = document.getElementById("estreia").value || null;
+
+      if (!titulo || !classificacao || !duracao) {
+        msg.textContent = "Preencha os campos obrigatórios.";
+        return;
+      }
+
+      const novo = { id: genId("f_"), titulo, genero, descricao, classificacao, duracaoMin: duracao, dataEstreia: estreia };
+      Storage.push(KEY, novo);
+      msg.textContent = "Filme salvo com sucesso.";
+      form.reset();
+      renderTabela();
+    });
+
+    document.addEventListener("DOMContentLoaded", renderTabela);
+  </script>
+</body>
+</html>

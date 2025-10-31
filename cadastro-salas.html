@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Cadastro de Salas</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="assets/css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <!-- O menu será criado automaticamente pelo common.js -->
+
+  <div class="container">
+    <h1>Cadastro de Salas</h1>
+
+    <div class="panel">
+      <form id="formSala" novalidate>
+        <div class="row">
+          <div class="field">
+            <label for="nome">Nome da Sala *</label>
+            <input id="nome" required>
+          </div>
+
+          <div class="field">
+            <label for="capacidade">Capacidade *</label>
+            <input id="capacidade" type="number" required>
+          </div>
+
+          <div class="field">
+            <label for="tipo">Tipo *</label>
+            <select id="tipo" required>
+              <option value="">Selecione</option>
+              <option>2D</option>
+              <option>3D</option>
+              <option>IMAX</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="ok">Salvar Sala</button>
+          <button type="reset" class="secondary">Limpar</button>
+        </div>
+      </form>
+      <div id="msg" class="notice"></div>
+    </div>
+
+    <h2>Salas cadastradas</h2>
+    <div class="panel">
+      <table class="table" id="tblSalas">
+        <thead>
+          <tr>
+            <th>Nome</th>
+            <th>Capacidade</th>
+            <th>Tipo</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="assets/js/common.js"></script>
+  <script>
+    const KEY = "salas";
+    const form = document.getElementById("formSala");
+    const tbl = document.querySelector("#tblSalas tbody");
+    const msg = document.getElementById("msg");
+
+    function render() {
+      const salas = Storage.get(KEY);
+      tbl.innerHTML = salas.map(s => `
+        <tr>
+          <td>${s.nome}</td>
+          <td>${s.capacidade}</td>
+          <td>${s.tipo}</td>
+        </tr>`).join("") || `<tr><td colspan="3">Nenhuma sala cadastrada.</td></tr>`;
+    }
+
+    form.addEventListener("submit", e => {
+      e.preventDefault();
+      const sala = {
+        id: genId("s_"),
+        nome: document.getElementById("nome").value.trim(),
+        capacidade: Number(document.getElementById("capacidade").value),
+        tipo: document.getElementById("tipo").value
+      };
+      if (!sala.nome || !sala.capacidade || !sala.tipo) {
+        msg.textContent = "Preencha todos os campos.";
+        return;
+      }
+      Storage.push(KEY, sala);
+      msg.textContent = "Sala salva com sucesso.";
+      form.reset();
+      render();
+    });
+
+    document.addEventListener("DOMContentLoaded", render);
+  </script>
+</body>
+</html>

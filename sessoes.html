@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Sessões Disponíveis</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link href="assets/css/styles.css" rel="stylesheet">
+</head>
+<body>
+  <!-- menu é injetado pelo common.js -->
+
+  <div class="container">
+    <h1>Sessões Disponíveis</h1>
+
+    <div class="panel">
+      <table class="table" id="tbl">
+        <thead>
+          <tr>
+            <th>Filme</th>
+            <th>Sala</th>
+            <th>Data e Hora</th>
+            <th>Preço</th>
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="helper">Clique em Comprar para ir à página de venda com a sessão já selecionada.</p>
+    </div>
+  </div>
+
+  <script src="assets/js/common.js"></script>
+  <script>
+    const KF="filmes", KS="salas", KSE="sessoes";
+    const tbody = document.querySelector("#tbl tbody");
+
+    function render(){
+      const sessoes = Storage.get(KSE), filmes = Storage.get(KF), salas=Storage.get(KS);
+      tbody.innerHTML = sessoes.map(se=>{
+        const f = filmes.find(x=>x.id===se.filmeId);
+        const s = salas.find(x=>x.id===se.salaId);
+        return `<tr>
+          <td>${f?f.titulo:"?"}</td>
+          <td>${s?s.nome:"?"}</td>
+          <td>${fmtDateTimeLocal(se.dataHora)}</td>
+          <td>${fmtMoney(se.preco)}</td>
+          <td><a class="badge" href="venda-ingressos.html?sessaoId=${encodeURIComponent(se.id)}">Comprar</a></td>
+        </tr>`;
+      }).join("") || `<tr><td colspan="5">Nenhuma sessão disponível.</td></tr>`;
+    }
+
+    document.addEventListener("DOMContentLoaded", render);
+  </script>
+</body>
+</html>
